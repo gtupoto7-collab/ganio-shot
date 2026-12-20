@@ -908,7 +908,117 @@
     const clock = new THREE.Clock();
     let netSyncTimer = 0;
     function animate() {
-      requestAnimationFrame(animate);
+      
+    // === MAPS PRESETS & PROCEDURAL TEXTURES ===
+    const GAME_MAPS = {
+      kvartal: {
+        name: 'Квартал 10v10',
+        sky: 0x7da2c9,
+        fog: 0x7da2c9,
+        floorColor: 0x4b5563,
+        blocks: [
+          { x: -14, z: -8, w: 9, h: 4.5, d: 5, c: 0x8b4513 },
+          { x: 14,  z: -6, w: 9, h: 4.5, d: 5, c: 0x1d4ed8 },
+          { x: 0,   z: -22, w: 18, h: 5,  d: 4, c: 0x991b1b },
+          { x: -18, z: 12, w: 8, h: 4, d: 6, c: 0x64748b },
+          { x: 18,  z: 12, w: 8, h: 4, d: 6, c: 0x64748b }
+        ]
+      },
+      garaji: {
+        name: 'Гаражи Перник',
+        sky: 0x475569,
+        fog: 0x334155,
+        floorColor: 0x374151,
+        blocks: [
+          { x: -10, z: -12, w: 7, h: 3.6, d: 9, c: 0x52525b },
+          { x: 0,   z: -12, w: 7, h: 3.6, d: 9, c: 0x3f3f46 },
+          { x: 10,  z: -12, w: 7, h: 3.6, d: 9, c: 0x52525b },
+          { x: -10, z: 12,  w: 7, h: 3.6, d: 9, c: 0x3f3f46 },
+          { x: 10,  z: 12,  w: 7, h: 3.6, d: 9, c: 0x52525b },
+          { x: 0,   z: 0,    w: 5, h: 3.2, d: 5, c: 0xb91c1c }
+        ]
+      },
+      magistrala: {
+        name: 'Магистрала БГ',
+        sky: 0x93c5fd,
+        fog: 0x93c5fd,
+        floorColor: 0x475569,
+        blocks: [
+          { x: -16, z: 0,   w: 6, h: 4.5, d: 28, c: 0x94a3b8 },
+          { x: 16,  z: 0,   w: 6, h: 4.5, d: 28, c: 0x94a3b8 },
+          { x: 0,   z: -18, w: 14, h: 4, d: 5, c: 0x1e3a8a },
+          { x: 0,   z: 18,  w: 14, h: 4, d: 5, c: 0x7c2d12 }
+        ]
+      }
+    };
+
+    let currentMapKey = 'kvartal';
+    const mapObjects = [];
+
+    function makeAsphaltTexture(baseHex) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#' + baseHex.toString(16).padStart(6, '0');
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1400; i++) {
+        const v = 50 + Math.floor(Math.random() * 65);
+        ctx.fillStyle = `rgba(${v},${v},${v},0.22)`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 254, 254);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 14);
+      return tex;
+    }
+
+    function applyMapPreset(key) {
+      const cfg = GAME_MAPS[key] || GAME_MAPS.kvartal;
+      currentMapKey = key;
+      while (mapObjects.length) {
+        const obj = mapObjects.pop();
+        scene.remove(obj);
+      }
+      scene.background = new THREE.Color(cfg.sky);
+      if (scene.fog) scene.fog.color.setHex(cfg.fog);
+
+      const floorTex = makeAsphaltTexture(cfg.floorColor);
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(110, 110),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92, metalness: 0.05 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      mapObjects.push(floor);
+
+      cfg.blocks.forEach((b) => {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(b.w, b.h, b.d),
+          new THREE.MeshStandardMaterial({ color: b.c, roughness: 0.78, metalness: 0.12 })
+        );
+        mesh.position.set(b.x, b.h / 2, b.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        mapObjects.push(mesh);
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyM') {
+        const keys = Object.keys(GAME_MAPS);
+        const next = keys[(keys.indexOf(currentMapKey) + 1) % keys.length];
+        applyMapPreset(next);
+        if (typeof addKillFeed === 'function') addKillFeed(`MAP → ${GAME_MAPS[next].name}`);
+      }
+    });
+
+    applyMapPreset('kvartal');
+    requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
