@@ -1020,6 +1020,84 @@
       return tex;
     }
 
+    
+    // === MAP MEME SIGNS (REDSOFTWARETEAM-LTD • MADE IN BULGARIA) ===
+    const mapSigns = [];
+
+    function makeSignTexture(text, bg = '#090d16', fg = '#facc15', border = '#ef4444') {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+      ctx.fillStyle = fg;
+      ctx.font = '900 58px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2, c.width - 60);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function clearMapSigns() {
+      while (mapSigns.length) {
+        const s = mapSigns.pop();
+        scene.remove(s);
+      }
+    }
+
+    function spawnMapSigns(mapKey) {
+      clearMapSigns();
+      const presets = {
+        kvartal: [
+          { t: 'KAZAN ZA RAKIYA SLIVOVA', x: 0, y: 6.2, z: -20.2, w: 15, h: 3.4, ry: 0 },
+          { t: 'GREANA RAKIYA - 5 LV', x: -14, y: 5.5, z: -5.3, w: 8.5, h: 2.2, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: 0, y: 8.4, z: -6, w: 16.5, h: 3.0, ry: 0 }
+        ],
+        gara: [
+          { t: 'PERON 1: GANIO KLECA', x: -7, y: 3.6, z: -1, w: 9, h: 2.0, ry: 0 },
+          { t: 'KAZAN ZA RAKIYA SLIVOVA', x: 7, y: 3.6, z: 1, w: 9, h: 2.0, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: 0, y: 7.5, z: -19.5, w: 15, h: 2.8, ry: 0 }
+        ],
+        podzemie: [
+          { t: 'GREANA RAKIYA V TUNELA', x: 0, y: 5.2, z: -20.2, w: 14, h: 3.0, ry: 0 },
+          { t: 'GANIO KLECA - VHOD', x: -12, y: 7.2, z: -7.8, w: 7.5, h: 2.0, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: 12, y: 7.2, z: -7.8, w: 7.5, h: 2.0, ry: 0 }
+        ],
+        dust4: [
+          { t: 'DUST 4: BEZ RAKIYA NEMA FRAG', x: 0, y: 5.6, z: 7.8, w: 11, h: 2.4, ry: 0 },
+          { t: 'SLIVOVA EXPRESS', x: -14, y: 5.6, z: -6.8, w: 8.5, h: 2.0, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: 12, y: 6.4, z: -11.3, w: 11, h: 2.4, ry: 0 }
+        ],
+        dm_final: [
+          { t: 'FINAL: KOITO PADNE - PLASHTA', x: 0, y: 5.2, z: -22.2, w: 14, h: 2.8, ry: 0 },
+          { t: 'GANIO KLECA ARENA', x: 0, y: 5.0, z: 3.2, w: 6.2, h: 1.6, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: 0, y: 5.2, z: 22.2, w: 14, h: 2.8, ry: 0 }
+        ],
+        de_dust2: [
+          { t: 'LONG A - GREANA RAKIYA', x: 14, y: 5.8, z: -2.8, w: 9, h: 2.2, ry: 0 },
+          { t: 'MID - KAZAN SLIVOVA', x: -4, y: 4.3, z: 4.7, w: 7.5, h: 1.8, ry: 0 },
+          { t: 'REDSOFTWARETEAM-LTD • MADE IN BULGARIA', x: -16, y: 6.3, z: -10.3, w: 11, h: 2.4, ry: 0 }
+        ]
+      };
+      const list = presets[mapKey] || presets.kvartal;
+      list.forEach((s) => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(s.w, s.h),
+          new THREE.MeshBasicMaterial({ map: makeSignTexture(s.t), side: THREE.DoubleSide })
+        );
+        mesh.position.set(s.x, s.y, s.z);
+        mesh.rotation.y = s.ry;
+        scene.add(mesh);
+        mapSigns.push(mesh);
+      });
+    }
+
     function applyMapPreset(key) {
       const cfg = GAME_MAPS[key] || GAME_MAPS.kvartal;
       currentMapKey = key;
@@ -1051,6 +1129,7 @@
         scene.add(mesh);
         mapObjects.push(mesh);
       });
+      spawnMapSigns(key);
     }
 
     window.addEventListener('keydown', (e) => {
