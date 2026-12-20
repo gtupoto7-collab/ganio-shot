@@ -1125,9 +1125,15 @@
       ]
     }
   };
+
   const keys = Object.keys(MAPS);
-  let idx = 0;
+  let idx = Math.max(0, keys.indexOf(localStorage.getItem('ganio_map') || 'kvartal'));
   let spawned = [];
+
+  function getScene() {
+    if (typeof window.scene !== 'undefined' && window.scene) return window.scene;
+    try { return eval('typeof scene !== "undefined" ? scene : null'); } catch (_) { return null; }
+  }
 
   function makeSign(text) {
     const c = document.createElement('canvas');
@@ -1143,16 +1149,40 @@
     return new THREE.CanvasTexture(c);
   }
 
-  function applyAddonMap(key, showNotice = true) {
-    if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
-    idx = Math.max(0, keys.indexOf(key));
-    const cfg = MAPS[keys[idx]];
+  function updateUI(cfg) {
+    const key = keys[idx];
+    window.GANIO_SELECTED_MAP = key;
+    try { localStorage.setItem('ganio_map', key); } catch (_) {}
 
-    spawned.forEach((o) => scene.remove(o));
+    document.querySelectorAll('[data-ganio-map]').forEach((el) => {
+      const active = el.dataset.ganioMap === key;
+      el.style.border = active ? '2px solid #ef4444' : '1px solid #334155';
+      el.style.boxShadow = active ? '0 0 0 2px rgba(239,68,68,.35)' : 'none';
+    });
+
+    const badge = document.getElementById('ganioActiveMapBadge');
+    if (badge) badge.textContent = 'Карта: ' + cfg.name;
+
+    document.querySelectorAll('*').forEach((el) => {
+      if (el.children.length === 0 && /ЗОНА/i.test(el.textContent || '')) {
+        el.textContent = 'ЗОНА: ' + cfg.name.toUpperCase();
+      }
+    });
+  }
+
+  function applyAddonMap(key, showNotice = false) {
+    if (keys.includes(key)) idx = keys.indexOf(key);
+    const cfg = MAPS[keys[idx]];
+    updateUI(cfg);
+
+    const sc = getScene();
+    if (typeof THREE === 'undefined' || !sc) return;
+
+    spawned.forEach((o) => sc.remove(o));
     spawned = [];
 
-    scene.background = new THREE.Color(cfg.sky);
-    if (scene.fog) scene.fog.color.setHex(cfg.fog);
+    sc.background = new THREE.Color(cfg.sky);
+    if (sc.fog) sc.fog.color.setHex(cfg.fog);
 
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(110, 110),
@@ -1160,7 +1190,7 @@
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.02;
-    scene.add(floor);
+    sc.add(floor);
     spawned.push(floor);
 
     cfg.blocks.forEach(([x, y, z, w, h, d, col]) => {
@@ -1169,7 +1199,7 @@
         new THREE.MeshStandardMaterial({ color: col, roughness: 0.78 })
       );
       m.position.set(x, y, z);
-      scene.add(m);
+      sc.add(m);
       spawned.push(m);
     });
 
@@ -1178,14 +1208,13 @@
       new THREE.MeshBasicMaterial({ map: makeSign(cfg.sign), side: THREE.DoubleSide })
     );
     sign.position.set(0, 6.2, -19.5);
-    scene.add(sign);
+    sc.add(sign);
     spawned.push(sign);
 
-    document.querySelectorAll('[data-ganio-map]').forEach((el) => {
-      el.style.outline = el.dataset.ganioMap === keys[idx] ? '2px solid #ef4444' : '1px solid #334155';
-    });
-    if (showNotice && typeof addKillFeed === 'function') addKillFeed(`MAP → ${cfg.name}`);
+    if (showNotice && typeof addKillFeed === 'function') addKillFeed('MAP → ' + cfg.name);
   }
+
+  window.GANIO_APPLY_MAP = applyAddonMap;
 
   function drawThumb(canvas, cfg) {
     const ctx = canvas.getContext('2d');
@@ -1200,45 +1229,72 @@
   }
 
   function mountPicker() {
-    if (document.getElementById('ganioMapPicker')) return;
+    const old = document.getElementById('ganioMapPicker');
     const enterBtn = Array.from(document.querySelectorAll('button')).find((b) => /ВЛЕЗ/i.test(b.textContent || ''));
     if (!enterBtn || !enterBtn.parentElement) return;
 
-    const wrap = document.createElement('div');
-    wrap.id = 'ganioMapPicker';
-    wrap.style.cssText = 'margin:12px 0;padding:10px;border-radius:10px;background:rgba(9,13,22,.9);border:1px solid #facc15;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;';
+    if (!old) {
+      const wrap = document.createElement('div');
+      wrap.id = 'ganioMapPicker';
+      wrap.style.cssText = 'position:relative;z-index:50;pointer-events:auto;margin:12px 0;padding:10px;border-radius:10px;background:rgba(9,13,22,.94);border:1px solid #facc15;';
 
-    keys.forEach((k) => {
-      const cfg = MAPS[k];
-      const card = document.createElement('div');
-      card.dataset.ganioMap = k;
-      card.style.cssText = 'cursor:pointer;padding:5px;border-radius:8px;background:#111827;outline:1px solid #334155;';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:700 12px/1.2 sans-serif;color:#facc15;';
+      head.innerHTML = '<span>ИЗБЕРИ КАРТА (КЛИК ИЛИ M)</span><span id="ganioActiveMapBadge" style="color:#fff;"></span>';
 
-      const cvs = document.createElement('canvas');
-      cvs.width = 160; cvs.height = 72;
-      cvs.style.cssText = 'width:100%;height:56px;display:block;border-radius:5px;';
-      drawThumb(cvs, cfg);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;';
 
-      const lbl = document.createElement('div');
-      lbl.textContent = cfg.name;
-      lbl.style.cssText = 'margin-top:4px;font:700 11px/1.2 sans-serif;color:#f8fafc;text-align:center;';
+      keys.forEach((k) => {
+        const cfg = MAPS[k];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.dataset.ganioMap = k;
+        card.style.cssText = 'cursor:pointer;pointer-events:auto;padding:5px;border-radius:8px;background:#111827;border:1px solid #334155;text-align:center;';
 
-      card.append(cvs, lbl);
-      card.addEventListener('click', () => applyAddonMap(k, false));
-      wrap.appendChild(card);
-    });
+        const cvs = document.createElement('canvas');
+        cvs.width = 160; cvs.height = 72;
+        cvs.style.cssText = 'width:100%;height:56px;display:block;border-radius:5px;pointer-events:none;';
+        drawThumb(cvs, cfg);
 
-    enterBtn.parentElement.insertBefore(wrap, enterBtn);
-    applyAddonMap(keys[0], false);
+        const lbl = document.createElement('div');
+        lbl.textContent = cfg.name;
+        lbl.style.cssText = 'margin-top:4px;font:700 11px/1.2 sans-serif;color:#f8fafc;pointer-events:none;';
+
+        card.append(cvs, lbl);
+        card.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          applyAddonMap(k, false);
+        });
+        grid.appendChild(card);
+      });
+
+      wrap.append(head, grid);
+      enterBtn.parentElement.insertBefore(wrap, enterBtn);
+
+      enterBtn.addEventListener('click', () => {
+        setTimeout(() => applyAddonMap(keys[idx], false), 60);
+      }, true);
+    }
+
+    updateUI(MAPS[keys[idx]]);
   }
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM') applyAddonMap(keys[(idx + 1) % keys.length], true);
-  });
+    const tag = (e.target && e.target.tagName) || '';
+    if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      idx = (idx + 1) % keys.length;
+      applyAddonMap(keys[idx], true);
+    }
+  }, true);
 
   const timer = setInterval(() => {
     mountPicker();
-    if (typeof scene !== 'undefined' && scene && document.getElementById('ganioMapPicker')) {
+    if (getScene() && document.getElementById('ganioMapPicker')) {
+      applyAddonMap(keys[idx], false);
       clearInterval(timer);
     }
   }, 300);
