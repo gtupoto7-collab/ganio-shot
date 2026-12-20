@@ -1301,5 +1301,188 @@
 })();
 </script>
 
+<script id="ganio-android-controls">
+(() => {
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  const isTouch = isAndroid || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && window.innerWidth <= 1024);
+  if (!isTouch) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #ganioTouchHud {
+      position: fixed; inset: 0; z-index: 9990; pointer-events: none;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    #ganioLookZone {
+      position: fixed; top: 0; right: 0; width: 58vw; height: 100vh;
+      pointer-events: auto; touch-action: none;
+    }
+    .g-pad {
+      position: fixed; left: 16px; bottom: 18px; pointer-events: auto;
+      display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 6px;
+    }
+    .g-actions {
+      position: fixed; right: 16px; bottom: 18px; pointer-events: auto;
+      display: grid; grid-template-columns: repeat(2, 68px); gap: 8px;
+    }
+    .g-top-actions {
+      position: fixed; right: 16px; top: 68px; pointer-events: auto;
+      display: flex; gap: 8px;
+    }
+    .g-btn {
+      border: 1px solid rgba(250,204,21,.55); border-radius: 12px;
+      background: rgba(9,13,22,.78); color: #f8fafc;
+      font: 800 13px/1 sans-serif; display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .g-btn:active, .g-btn.active {
+      background: rgba(239,68,68,.88); border-color: #fde047; transform: scale(.96);
+    }
+    .g-fire { height: 68px; background: rgba(185,28,28,.85); font-size: 14px; }
+    .g-rakia { height: 68px; background: rgba(180,83,9,.88); }
+    .g-small { padding: 10px 12px; border-radius: 10px; }
+  `;
+  document.head.appendChild(style);
+
+  const hud = document.createElement('div');
+  hud.id = 'ganioTouchHud';
+
+  const lookZone = document.createElement('div');
+  lookZone.id = 'ganioLookZone';
+
+  const pad = document.createElement('div');
+  pad.className = 'g-pad';
+
+  const keyState = {};
+  function setKey(code, down) {
+    if (keyState[code] === down) return;
+    keyState[code] = down;
+    window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.replace('Key', '').toLowerCase(), bubbles: true }));
+  }
+
+  const padLayout = [
+    [null, 'KeyW', 'W'],
+    ['KeyA', 'A', null],
+    [null, 'KeyS', 'S'],
+    ['KeyD', 'D', null]
+  ];
+  const cells = [
+    null, { code: 'KeyW', label: 'W' }, null,
+    { code: 'KeyA', label: 'A' }, { code: 'Space', label: 'JMP' }, { code: 'KeyD', label: 'D' },
+    null, { code: 'KeyS', label: 'S' }, null
+  ];
+  cells.forEach((cfg) => {
+    if (!cfg) {
+      pad.appendChild(document.createElement('div'));
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'g-btn';
+    btn.textContent = cfg.label;
+    const on = (e) => { e.preventDefault(); btn.classList.add('active'); setKey(cfg.code, true); };
+    const off = (e) => { e.preventDefault(); btn.classList.remove('active'); setKey(cfg.code, false); };
+    btn.addEventListener('touchstart', on, { passive: false });
+    btn.addEventListener('touchend', off, { passive: false });
+    btn.addEventListener('touchcancel', off, { passive: false });
+    pad.appendChild(btn);
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'g-actions';
+
+  const fireBtn = document.createElement('button');
+  fireBtn.type = 'button';
+  fireBtn.className = 'g-btn g-fire';
+  fireBtn.textContent = 'FIRE';
+  let fireTimer = null;
+  const triggerShot = () => {
+    const cvs = document.querySelector('canvas');
+    if (!cvs) return;
+    const r = cvs.getBoundingClientRect();
+    const opts = { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
+    cvs.dispatchEvent(new MouseEvent('mousedown', opts));
+    setTimeout(() => cvs.dispatchEvent(new MouseEvent('mouseup', opts)), 50);
+  };
+  fireBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); fireBtn.classList.add('active'); triggerShot();
+    fireTimer = setInterval(triggerShot, 140);
+  }, { passive: false });
+  const stopFire = (e) => { e.preventDefault(); fireBtn.classList.remove('active'); clearInterval(fireTimer); fireTimer = null; };
+  fireBtn.addEventListener('touchend', stopFire, { passive: false });
+  fireBtn.addEventListener('touchcancel', stopFire, { passive: false });
+
+  const rakiaBtn = document.createElement('button');
+  rakiaBtn.type = 'button';
+  rakiaBtn.className = 'g-btn g-rakia';
+  rakiaBtn.textContent = 'RAKIYA (R)';
+  rakiaBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); rakiaBtn.classList.add('active');
+    setKey('KeyR', true); setTimeout(() => setKey('KeyR', false), 80);
+  }, { passive: false });
+  rakiaBtn.addEventListener('touchend', (e) => { e.preventDefault(); rakiaBtn.classList.remove('active'); }, { passive: false });
+
+  const sprayBtn = document.createElement('button');
+  sprayBtn.type = 'button';
+  sprayBtn.className = 'g-btn';
+  sprayBtn.style.height = '48px';
+  sprayBtn.textContent = 'SPRAY (T)';
+  sprayBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); setKey('KeyT', true); setTimeout(() => setKey('KeyT', false), 80);
+  }, { passive: false });
+
+  const mapBtn = document.createElement('button');
+  mapBtn.type = 'button';
+  mapBtn.className = 'g-btn';
+  mapBtn.style.height = '48px';
+  mapBtn.textContent = 'MAP (M)';
+  mapBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault(); setKey('KeyM', true); setTimeout(() => setKey('KeyM', false), 80);
+  }, { passive: false });
+
+  actions.append(fireBtn, rakiaBtn, sprayBtn, mapBtn);
+
+  const topBar = document.createElement('div');
+  topBar.className = 'g-top-actions';
+  const hideBtn = document.createElement('button');
+  hideBtn.type = 'button';
+  hideBtn.className = 'g-btn g-small';
+  hideBtn.textContent = 'PAD';
+  let visible = true;
+  hideBtn.addEventListener('click', () => {
+    visible = !visible;
+    pad.style.display = visible ? 'grid' : 'none';
+    actions.style.display = visible ? 'grid' : 'none';
+    lookZone.style.display = visible ? 'block' : 'none';
+  });
+  topBar.appendChild(hideBtn);
+
+  // Touch look (yaw / pitch via synthetic mousemove)
+  let lastTouch = null;
+  lookZone.addEventListener('touchstart', (e) => {
+    if (!e.touches.length) return;
+    lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  lookZone.addEventListener('touchmove', (e) => {
+    if (!lastTouch || !e.touches.length) return;
+    const t = e.touches[0];
+    const dx = (t.clientX - lastTouch.x) * 1.8;
+    const dy = (t.clientY - lastTouch.y) * 1.8;
+    lastTouch = { x: t.clientX, y: t.clientY };
+    window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, movementX: dx, movementY: dy }));
+  }, { passive: true });
+  lookZone.addEventListener('touchend', () => { lastTouch = null; }, { passive: true });
+
+  hud.append(lookZone, pad, actions, topBar);
+
+  const syncVisibility = () => {
+    const lobbyVisible = Array.from(document.querySelectorAll('button')).some((b) => /ВЛЕЗ/i.test(b.textContent || '') && b.offsetParent !== null);
+    hud.style.display = lobbyVisible ? 'none' : 'block';
+  };
+  document.body.appendChild(hud);
+  setInterval(syncVisibility, 400);
+  syncVisibility();
+})();
+</script>
 </body>
 </html>
