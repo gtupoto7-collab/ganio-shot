@@ -97,6 +97,62 @@
       padding: 16px 28px; border-radius: 8px; font-size: 22px; font-weight: 800;
       display: none; z-index: 15; pointer-events: none;
     }
+  
+    /* === LOBBY MINIMAP PICKER === */
+    #mapPickerWrap {
+      margin: 14px 0 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+    #mapPickerTitle {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #facc15;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    #mapPickerGrid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .map-card {
+      cursor: pointer;
+      background: #111827;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 6px;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .map-card:hover {
+      transform: translateY(-2px);
+      border-color: #94a3b8;
+    }
+    .map-card.active {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+    }
+    .map-card canvas {
+      display: block;
+      width: 100%;
+      height: 76px;
+      border-radius: 6px;
+      background: #0f172a;
+    }
+    .map-card-name {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
   </style>
 </head>
 <body>
@@ -115,6 +171,12 @@
       <div style="font-size:12px;font-weight:800;letter-spacing:2.5px;color:#facc15;background:rgba(15,23,42,0.9);border:1px solid rgba(250,204,21,0.55);padding:6px 14px;border-radius:999px;">REDSOFTWARETEAM-LTD • MADE IN BULGARIA</div>
       <h1>GANIO-SHOT</h1>
       <p>10v10 Безкраен Respawn • Казан за Ракия • Лютеница • Спрейове по стени и под (<b>T</b>)<br><b>WASD</b> — Движение | <b>Space</b> — Скок | <b>Ляв клик</b> — Стрелба | <b>Десен клик</b> — ADS | <b>T</b> — Спрей | <b>R</b> — Презареждане</p>
+      
+      <div id="mapPickerWrap">
+        <div id="mapPickerTitle">Избери карта (мини-карти)</div>
+        <div id="mapPickerGrid"></div>
+      </div>
+
       <button id="enter-btn" type="button" class="btn">ВЛЕЗ В 10v10 МАЧА</button>
     </div>
   </div>
@@ -1151,6 +1213,90 @@
     window.addEventListener('error', (e) => {
       console.error('GANIO ERROR:', e.message, e.filename, e.lineno);
     });
+
+    
+    // === RENDER LOBBY MINIMAP CARDS ===
+    function drawMiniMapCanvas(canvas, cfg) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.fillStyle = '#' + (cfg.floorColor || 0x334155).toString(16).padStart(6, '0');
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 16) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 16) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      const scaleX = w / 72;
+      const scaleY = h / 72;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      (cfg.blocks || []).forEach((b) => {
+        const bw = Math.max(4, b.w * scaleX);
+        const bd = Math.max(4, b.d * scaleY);
+        const bx = cx + b.x * scaleX - bw / 2;
+        const bz = cy + b.z * scaleY - bd / 2;
+        ctx.fillStyle = '#' + (b.c || 0x94a3b8).toString(16).padStart(6, '0');
+        ctx.fillRect(bx, bz, bw, bd);
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.strokeRect(bx, bz, bw, bd);
+      });
+
+      // T & CT spawn markers
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(cx, 10, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, h - 10, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function buildLobbyMapPicker() {
+      const grid = document.getElementById('mapPickerGrid');
+      const mapsObj = (typeof EXPANDED_MAPS !== 'undefined') ? EXPANDED_MAPS : (typeof GAME_MAPS !== 'undefined' ? GAME_MAPS : null);
+      if (!grid || !mapsObj) return;
+      grid.innerHTML = '';
+      Object.entries(mapsObj).forEach(([key, cfg]) => {
+        const card = document.createElement('div');
+        card.className = 'map-card' + (key === (typeof currentMapKey !== 'undefined' ? currentMapKey : 'kvartal') ? ' active' : '');
+        card.dataset.mapKey = key;
+
+        const cvs = document.createElement('canvas');
+        cvs.width = 180;
+        cvs.height = 96;
+        drawMiniMapCanvas(cvs, cfg);
+
+        const label = document.createElement('div');
+        label.className = 'map-card-name';
+        label.textContent = cfg.name || key;
+
+        card.appendChild(cvs);
+        card.appendChild(label);
+        card.addEventListener('click', () => {
+          currentMapKey = key;
+          if (typeof applyMapPreset === 'function') applyMapPreset(key);
+          syncLobbyMapActive();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function syncLobbyMapActive() {
+      const activeKey = typeof currentMapKey !== 'undefined' ? currentMapKey : 'kvartal';
+      document.querySelectorAll('#mapPickerGrid .map-card').forEach((el) => {
+        el.classList.toggle('active', el.dataset.mapKey === activeKey);
+      });
+    }
+
+    setTimeout(() => {
+      buildLobbyMapPicker();
+      syncLobbyMapActive();
+    }, 150);
 
     requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
