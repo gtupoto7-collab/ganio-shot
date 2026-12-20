@@ -910,44 +910,89 @@
     function animate() {
       
     // === MAPS PRESETS & PROCEDURAL TEXTURES ===
-    const GAME_MAPS = {
+    // === EXPANDED MAPS: CENTRALNA GARA, PODZEMIE, DUST 4, DM FINAL, DE_DUST2 ===
+    const EXPANDED_MAPS = {
       kvartal: {
         name: 'Квартал 10v10',
         sky: 0x7da2c9,
         fog: 0x7da2c9,
         floorColor: 0x4b5563,
         blocks: [
-          { x: -14, z: -8, w: 9, h: 4.5, d: 5, c: 0x8b4513 },
-          { x: 14,  z: -6, w: 9, h: 4.5, d: 5, c: 0x1d4ed8 },
-          { x: 0,   z: -22, w: 18, h: 5,  d: 4, c: 0x991b1b },
-          { x: -18, z: 12, w: 8, h: 4, d: 6, c: 0x64748b },
-          { x: 18,  z: 12, w: 8, h: 4, d: 6, c: 0x64748b }
+          { x: -14, z: -8,  w: 9,  h: 4.5, d: 5,  c: 0x8b4513 },
+          { x: 14,  z: -6,  w: 9,  h: 4.5, d: 5,  c: 0x1d4ed8 },
+          { x: 0,   z: -22, w: 18, h: 5,   d: 4,  c: 0x991b1b },
+          { x: -18, z: 12,  w: 8,  h: 4,   d: 6,  c: 0x64748b },
+          { x: 18,  z: 12,  w: 8,  h: 4,   d: 6,  c: 0x64748b }
         ]
       },
-      garaji: {
-        name: 'Гаражи Перник',
-        sky: 0x475569,
-        fog: 0x334155,
-        floorColor: 0x374151,
+      gara: {
+        name: 'Централна Гара',
+        sky: 0x64748b,
+        fog: 0x475569,
+        floorColor: 0x3f3f46,
         blocks: [
-          { x: -10, z: -12, w: 7, h: 3.6, d: 9, c: 0x52525b },
-          { x: 0,   z: -12, w: 7, h: 3.6, d: 9, c: 0x3f3f46 },
-          { x: 10,  z: -12, w: 7, h: 3.6, d: 9, c: 0x52525b },
-          { x: -10, z: 12,  w: 7, h: 3.6, d: 9, c: 0x3f3f46 },
-          { x: 10,  z: 12,  w: 7, h: 3.6, d: 9, c: 0x52525b },
-          { x: 0,   z: 0,    w: 5, h: 3.2, d: 5, c: 0xb91c1c }
+          { x: -18, z: 0,   w: 4,  h: 7,   d: 44, c: 0x52525b },
+          { x: 18,  z: 0,   w: 4,  h: 7,   d: 44, c: 0x52525b },
+          { x: -7,  z: -10, w: 6,  h: 2.2, d: 18, c: 0x78716c },
+          { x: 7,   z: 10,  w: 6,  h: 2.2, d: 18, c: 0x78716c },
+          { x: 0,   z: 0,   w: 10, h: 3.4, d: 4,  c: 0x1e3a8a },
+          { x: -11, z: -20, w: 5,  h: 6,   d: 2,  c: 0xd97706 },
+          { x: 11,  z: 20,  w: 5,  h: 6,   d: 2,  c: 0xd97706 }
         ]
       },
-      magistrala: {
-        name: 'Магистрала БГ',
-        sky: 0x93c5fd,
-        fog: 0x93c5fd,
-        floorColor: 0x475569,
+      podzemie: {
+        name: 'Подземие',
+        sky: 0x090d16,
+        fog: 0x0f172a,
+        floorColor: 0x1e293b,
         blocks: [
-          { x: -16, z: 0,   w: 6, h: 4.5, d: 28, c: 0x94a3b8 },
-          { x: 16,  z: 0,   w: 6, h: 4.5, d: 28, c: 0x94a3b8 },
-          { x: 0,   z: -18, w: 14, h: 4, d: 5, c: 0x1e3a8a },
-          { x: 0,   z: 18,  w: 14, h: 4, d: 5, c: 0x7c2d12 }
+          { x: -12, z: -12, w: 8,  h: 6.5, d: 8,  c: 0x334155 },
+          { x: 12,  z: -12, w: 8,  h: 6.5, d: 8,  c: 0x334155 },
+          { x: -12, z: 12,  w: 8,  h: 6.5, d: 8,  c: 0x334155 },
+          { x: 12,  z: 12,  w: 8,  h: 6.5, d: 8,  c: 0x334155 },
+          { x: 0,   z: 0,   w: 6,  h: 3.2, d: 12, c: 0x991b1b },
+          { x: 0,   z: -22, w: 22, h: 5,   d: 3,  c: 0x0f172a }
+        ]
+      },
+      dust4: {
+        name: 'Dust 4',
+        sky: 0xd6b47c,
+        fog: 0xc9a36b,
+        floorColor: 0xc29b61,
+        blocks: [
+          { x: -14, z: -10, w: 9,  h: 4.5, d: 6,  c: 0xb45309 },
+          { x: 12,  z: -14, w: 10, h: 5.5, d: 5,  c: 0x92400e },
+          { x: 0,   z: 4,   w: 7,  h: 3.0, d: 7,  c: 0x78350f },
+          { x: 16,  z: 12,  w: 8,  h: 4.2, d: 8,  c: 0xd97706 },
+          { x: -17, z: 14,  w: 7,  h: 5.0, d: 6,  c: 0x92400e }
+        ]
+      },
+      dm_final: {
+        name: 'Deathmatch Final',
+        sky: 0x2a0912,
+        fog: 0x3b0d19,
+        floorColor: 0x27272a,
+        blocks: [
+          { x: 0,   z: 0,   w: 6,  h: 4.2, d: 6,  c: 0xdc2626 },
+          { x: -15, z: -15, w: 8,  h: 4.5, d: 8,  c: 0x3f3f46 },
+          { x: 15,  z: -15, w: 8,  h: 4.5, d: 8,  c: 0x3f3f46 },
+          { x: -15, z: 15,  w: 8,  h: 4.5, d: 8,  c: 0x3f3f46 },
+          { x: 15,  z: 15,  w: 8,  h: 4.5, d: 8,  c: 0x3f3f46 },
+          { x: 0,   z: -24, w: 16, h: 3.5, d: 3,  c: 0x7f1d1d },
+          { x: 0,   z: 24,  w: 16, h: 3.5, d: 3,  c: 0x7f1d1d }
+        ]
+      },
+      de_dust2: {
+        name: 'de_dust2',
+        sky: 0xe2c08d,
+        fog: 0xd4ad72,
+        floorColor: 0xcba265,
+        blocks: [
+          { x: -16, z: -14, w: 11, h: 5.2, d: 7,  c: 0xc28546 },
+          { x: 14,  z: -8,  w: 9,  h: 4.8, d: 10, c: 0xa16207 },
+          { x: -4,  z: 2,   w: 8,  h: 3.2, d: 5,  c: 0xb45309 },
+          { x: -18, z: 12,  w: 8,  h: 5.5, d: 8,  c: 0x92400e },
+          { x: 15,  z: 16,  w: 12, h: 4.0, d: 6,  c: 0xd97706 }
         ]
       }
     };
@@ -1014,6 +1059,8 @@
         const next = keys[(keys.indexOf(currentMapKey) + 1) % keys.length];
         applyMapPreset(next);
         if (typeof addKillFeed === 'function') addKillFeed(`MAP → ${GAME_MAPS[next].name}`);
+        const zoneBox = document.querySelectorAll('div').length ? null : null;
+        document.querySelectorAll('*').forEach((el) => { if (el.children.length === 0 && el.textContent && el.textContent.trim().startsWith('MAP:')) el.textContent = 'MAP: ' + GAME_MAPS[next].name; });
       }
     });
 
