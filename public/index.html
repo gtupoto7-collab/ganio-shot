@@ -961,6 +961,51 @@
         if (ex.age >= ex.maxAge) { scene.remove(ex.mesh); explosions.splice(i, 1); }
       }
 
+      
+      // Bot-vs-Bot AI: dvizhenie, strafe i avtomatna strelba mejdu CT i T
+      bots.forEach((bot) => {
+        if (bot.replacedByHuman || !bot.alive) return;
+        bot.moveTimer = (bot.moveTimer || 0) - dt;
+        if (bot.moveTimer <= 0) {
+          bot.moveTimer = 0.7 + Math.random() * 1.1;
+          const angle = Math.random() * Math.PI * 2;
+          bot.moveDir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+        }
+        if (bot.moveDir) {
+          const nextX = bot.mesh.position.x + bot.moveDir.x * 4.2 * dt;
+          const nextZ = bot.mesh.position.z + bot.moveDir.z * 4.2 * dt;
+          if (Math.abs(nextX) < 38 && Math.abs(nextZ) < 38) {
+            bot.mesh.position.x = nextX;
+            bot.mesh.position.z = nextZ;
+          }
+        }
+
+        const enemies = bots.filter((o) => !o.replacedByHuman && o.alive && o.team !== bot.team);
+        if (!enemies.length) return;
+        enemies.sort((a, b) => bot.mesh.position.distanceTo(a.mesh.position) - bot.mesh.position.distanceTo(b.mesh.position));
+        const target = enemies[0];
+        const dist = bot.mesh.position.distanceTo(target.mesh.position);
+        bot.mesh.lookAt(target.mesh.position.x, bot.mesh.position.y, target.mesh.position.z);
+
+        bot.fireCooldown = (bot.fireCooldown || 0) - dt;
+        if (dist < 34 && bot.fireCooldown <= 0) {
+          bot.fireCooldown = 0.25 + Math.random() * 0.35;
+          const start = bot.mesh.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+          const end = target.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0));
+          spawnTracer(start, end, bot.team === 'CT' ? 0x38bdf8 : 0xf97316);
+
+          if (Math.random() < 0.42) {
+            target.hp -= 18;
+            if (target.hp <= 0) {
+              target.alive = false;
+              target.mesh.visible = false;
+              target.respawnTimer = 2.6;
+              addKillFeed(`${bot.name} → ${target.name}`);
+            }
+          }
+        }
+      });
+
       for (let i = tracers.length - 1; i >= 0; i--) {
         const t = tracers[i]; t.mesh.position.addScaledVector(t.dir, t.speed * dt); t.life -= dt;
         if (t.life <= 0) { scene.remove(t.mesh); tracers.splice(i, 1); }
