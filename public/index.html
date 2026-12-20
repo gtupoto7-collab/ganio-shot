@@ -1103,6 +1103,42 @@
         }
       });
 
+      
+      // Update flying rakia bottles & shards
+      for (let i = rakiaBottles.length - 1; i >= 0; i--) {
+        const b = rakiaBottles[i];
+        b.age += dt;
+        b.vel.y -= 24 * dt;
+        b.mesh.position.addScaledVector(b.vel, dt);
+        b.mesh.rotation.x += 11 * dt;
+        b.mesh.rotation.z += 7 * dt;
+        if (b.mesh.position.y <= 0.25 || b.age > 3.5) {
+          spawnRakiaExplosion(b.mesh.position.clone());
+          scene.remove(b.mesh);
+          rakiaBottles.splice(i, 1);
+        }
+      }
+      for (let i = rakiaShards.length - 1; i >= 0; i--) {
+        const s = rakiaShards[i];
+        s.life -= dt;
+        if (s.isFlash) {
+          const sc = 1 + (0.28 - s.life) * 26;
+          s.mesh.scale.set(sc, sc, sc);
+          s.mesh.material.opacity = Math.max(0, s.life / 0.28);
+        } else {
+          s.vel.y -= 26 * dt;
+          s.mesh.position.addScaledVector(s.vel, dt);
+          s.mesh.rotation.x += s.rot.x * dt;
+          s.mesh.rotation.y += s.rot.y * dt;
+          s.mesh.rotation.z += s.rot.z * dt;
+        }
+        if (s.life <= 0) {
+          scene.remove(s.mesh);
+          rakiaShards.splice(i, 1);
+        }
+      }
+      if (typeof rakiaCooldown !== 'undefined' && rakiaCooldown > 0) rakiaCooldown = Math.max(0, rakiaCooldown - dt);
+
       renderer.render(scene, camera);
     }
 
