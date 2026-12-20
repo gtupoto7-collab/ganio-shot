@@ -1052,6 +1052,8 @@
     }
 
     function spawnMapSigns(mapKey) {
+      if (typeof scene === 'undefined' || !scene) return;
+      try {
       clearMapSigns();
       const presets = {
         kvartal: [
@@ -1096,6 +1098,7 @@
         scene.add(mesh);
         mapSigns.push(mesh);
       });
+      } catch (err) { console.error('spawnMapSigns error:', err); }
     }
 
     function applyMapPreset(key) {
@@ -1144,6 +1147,11 @@
     });
 
     applyMapPreset('kvartal');
+    
+    window.addEventListener('error', (e) => {
+      console.error('GANIO ERROR:', e.message, e.filename, e.lineno);
+    });
+
     requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
