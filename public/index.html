@@ -1064,5 +1064,186 @@
     window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
     animate();
   </script>
+
+<script id="ganio-maps-addon">
+(() => {
+  const MAPS = {
+    kvartal: {
+      name: 'Квартал 10v10', sky: 0x7da2c9, fog: 0x7da2c9, floor: 0x4b5563,
+      sign: 'KAZAN ZA RAKIYA SLIVOVA',
+      blocks: [
+        [-14, 2.25, -8, 9, 4.5, 5, 0x8b4513],
+        [14, 2.25, -6, 9, 4.5, 5, 0x1d4ed8],
+        [0, 2.5, -22, 18, 5, 4, 0x991b1b]
+      ]
+    },
+    gara: {
+      name: 'Централна Гара', sky: 0x64748b, fog: 0x475569, floor: 0x3f3f46,
+      sign: 'PERON 1: GANIO KLECA',
+      blocks: [
+        [-18, 3.5, 0, 4, 7, 44, 0x52525b],
+        [18, 3.5, 0, 4, 7, 44, 0x52525b],
+        [-7, 1.1, -10, 6, 2.2, 18, 0x78716c],
+        [7, 1.1, 10, 6, 2.2, 18, 0x78716c]
+      ]
+    },
+    podzemie: {
+      name: 'Подземие', sky: 0x090d16, fog: 0x0f172a, floor: 0x1e293b,
+      sign: 'GREANA RAKIYA V TUNELA',
+      blocks: [
+        [-12, 3.25, -12, 8, 6.5, 8, 0x334155],
+        [12, 3.25, -12, 8, 6.5, 8, 0x334155],
+        [-12, 3.25, 12, 8, 6.5, 8, 0x334155],
+        [12, 3.25, 12, 8, 6.5, 8, 0x334155]
+      ]
+    },
+    dust4: {
+      name: 'Dust 4', sky: 0xd6b47c, fog: 0xc9a36b, floor: 0xc29b61,
+      sign: 'DUST 4: BEZ RAKIYA NEMA FRAG',
+      blocks: [
+        [-14, 2.25, -10, 9, 4.5, 6, 0xb45309],
+        [12, 2.75, -14, 10, 5.5, 5, 0x92400e],
+        [0, 1.5, 4, 7, 3.0, 7, 0x78350f]
+      ]
+    },
+    dm_final: {
+      name: 'Deathmatch Final', sky: 0x2a0912, fog: 0x3b0d19, floor: 0x27272a,
+      sign: 'GANIO KLECA ARENA',
+      blocks: [
+        [0, 2.1, 0, 6, 4.2, 6, 0xdc2626],
+        [-15, 2.25, -15, 8, 4.5, 8, 0x3f3f46],
+        [15, 2.25, 15, 8, 4.5, 8, 0x3f3f46]
+      ]
+    },
+    de_dust2: {
+      name: 'de_dust2', sky: 0xe2c08d, fog: 0xd4ad72, floor: 0xcba265,
+      sign: 'LONG A - GREANA RAKIYA',
+      blocks: [
+        [-16, 2.6, -14, 11, 5.2, 7, 0xc28546],
+        [14, 2.4, -8, 9, 4.8, 10, 0xa16207],
+        [-4, 1.6, 2, 8, 3.2, 5, 0xb45309]
+      ]
+    }
+  };
+  const keys = Object.keys(MAPS);
+  let idx = 0;
+  let spawned = [];
+
+  function makeSign(text) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+    ctx.fillStyle = '#facc15'; ctx.font = '900 52px Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, c.width / 2, 95, c.width - 60);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '700 30px Arial, sans-serif';
+    ctx.fillText('REDSOFTWARETEAM-LTD • MADE IN BULGARIA', c.width / 2, 175, c.width - 60);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function applyAddonMap(key, showNotice = true) {
+    if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) return;
+    idx = Math.max(0, keys.indexOf(key));
+    const cfg = MAPS[keys[idx]];
+
+    spawned.forEach((o) => scene.remove(o));
+    spawned = [];
+
+    scene.background = new THREE.Color(cfg.sky);
+    if (scene.fog) scene.fog.color.setHex(cfg.fog);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(110, 110),
+      new THREE.MeshStandardMaterial({ color: cfg.floor, roughness: 0.9 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.02;
+    scene.add(floor);
+    spawned.push(floor);
+
+    cfg.blocks.forEach(([x, y, z, w, h, d, col]) => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.78 })
+      );
+      m.position.set(x, y, z);
+      scene.add(m);
+      spawned.push(m);
+    });
+
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 3.5),
+      new THREE.MeshBasicMaterial({ map: makeSign(cfg.sign), side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 6.2, -19.5);
+    scene.add(sign);
+    spawned.push(sign);
+
+    document.querySelectorAll('[data-ganio-map]').forEach((el) => {
+      el.style.outline = el.dataset.ganioMap === keys[idx] ? '2px solid #ef4444' : '1px solid #334155';
+    });
+    if (showNotice && typeof addKillFeed === 'function') addKillFeed(`MAP → ${cfg.name}`);
+  }
+
+  function drawThumb(canvas, cfg) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#' + cfg.floor.toString(16).padStart(6, '0');
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const sx = canvas.width / 72, sy = canvas.height / 72, cx = canvas.width / 2, cy = canvas.height / 2;
+    cfg.blocks.forEach(([x, , z, w, , d, col]) => {
+      const bw = Math.max(4, w * sx), bd = Math.max(4, d * sy);
+      ctx.fillStyle = '#' + col.toString(16).padStart(6, '0');
+      ctx.fillRect(cx + x * sx - bw / 2, cy + z * sy - bd / 2, bw, bd);
+    });
+  }
+
+  function mountPicker() {
+    if (document.getElementById('ganioMapPicker')) return;
+    const enterBtn = Array.from(document.querySelectorAll('button')).find((b) => /ВЛЕЗ/i.test(b.textContent || ''));
+    if (!enterBtn || !enterBtn.parentElement) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'ganioMapPicker';
+    wrap.style.cssText = 'margin:12px 0;padding:10px;border-radius:10px;background:rgba(9,13,22,.9);border:1px solid #facc15;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;';
+
+    keys.forEach((k) => {
+      const cfg = MAPS[k];
+      const card = document.createElement('div');
+      card.dataset.ganioMap = k;
+      card.style.cssText = 'cursor:pointer;padding:5px;border-radius:8px;background:#111827;outline:1px solid #334155;';
+
+      const cvs = document.createElement('canvas');
+      cvs.width = 160; cvs.height = 72;
+      cvs.style.cssText = 'width:100%;height:56px;display:block;border-radius:5px;';
+      drawThumb(cvs, cfg);
+
+      const lbl = document.createElement('div');
+      lbl.textContent = cfg.name;
+      lbl.style.cssText = 'margin-top:4px;font:700 11px/1.2 sans-serif;color:#f8fafc;text-align:center;';
+
+      card.append(cvs, lbl);
+      card.addEventListener('click', () => applyAddonMap(k, false));
+      wrap.appendChild(card);
+    });
+
+    enterBtn.parentElement.insertBefore(wrap, enterBtn);
+    applyAddonMap(keys[0], false);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM') applyAddonMap(keys[(idx + 1) % keys.length], true);
+  });
+
+  const timer = setInterval(() => {
+    mountPicker();
+    if (typeof scene !== 'undefined' && scene && document.getElementById('ganioMapPicker')) {
+      clearInterval(timer);
+    }
+  }, 300);
+})();
+</script>
+
 </body>
 </html>
